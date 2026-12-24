@@ -1,0 +1,8 @@
+node_modules/
+dist/
+output/
+.obsidian/
+.DS_Store
+data.json
+*.log
+.env*

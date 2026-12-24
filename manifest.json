@@ -1,0 +1,10 @@
+{
+  "id": "andy-heading-ripple",
+  "name": "Heading Ripple",
+  "version": "0.1.9",
+  "minAppVersion": "1.11.4",
+  "description": "Navigate a note with a compact strip of heading markers. Hover to preview a section and click to jump to it.",
+  "author": "Andy",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/yawyl520"
+}
