@@ -1,8 +1,10 @@
-import { Component, MarkdownView, Notice, Plugin, PluginSettingTab, Setting, type TFile } from 'obsidian';
+import { Component, MarkdownView, Notice, Plugin, PluginSettingTab, Setting, getLanguage, type TFile } from 'obsidian';
 import { type Heading, sameOutline, sectionAt } from './outline';
 import { excerpt } from './excerpt';
+import { type LanguageSetting, type Messages, messagesFor, parseLanguageSetting, resolveLanguage } from './i18n';
 
 interface RailSettings {
+	language: LanguageSetting;
 	showLevel: boolean;
 	showExcerpt: boolean;
 	levelColor: 'gray' | 'green';
@@ -15,14 +17,17 @@ export default class HeadingRailPlugin extends Plugin {
 		const saved: unknown = await this.loadData();
 		const data = saved && typeof saved === 'object' ? saved : {};
 		let settings: RailSettings = {
+			language: 'language' in data ? parseLanguageSetting(data.language) : 'auto',
 			showExcerpt: !('showExcerpt' in data && data.showExcerpt === false),
 			showLevel: !('showLevel' in data && data.showLevel === false),
 			levelColor: 'levelColor' in data && data.levelColor === 'green' ? 'green' : 'gray',
 		};
-		this.addSettingTab(new HeadingRailSettings(this, () => settings, async next => {
+		const getMessages = (): Messages => messagesFor(resolveLanguage(settings.language, getLanguage()));
+		this.addSettingTab(new HeadingRailSettings(this, () => settings, getMessages, async next => {
 			await this.saveData(next);
 			settings = next;
-			for (const rail of rails.values()) rail.applySettings(settings);
+			const messages = getMessages();
+			for (const rail of rails.values()) rail.applySettings(settings, messages);
 		}));
 
 		const refresh = (view: MarkdownView) => {
@@ -37,8 +42,9 @@ export default class HeadingRailPlugin extends Plugin {
 				return;
 			}
 			if (!rail) {
-				rail = this.addChild(new HeadingRail(view));
-				rail.applySettings(settings);
+				const messages = getMessages();
+				rail = this.addChild(new HeadingRail(view, messages));
+				rail.applySettings(settings, messages);
 				rails.set(view, rail);
 			}
 			rail.update(file, headings.map(h => ({
@@ -83,6 +89,7 @@ class HeadingRailSettings extends PluginSettingTab {
 	constructor(
 		plugin: Plugin,
 		private readonly getSettings: () => RailSettings,
+		private readonly getMessages: () => Messages,
 		private readonly saveSettings: (settings: RailSettings) => Promise<void>,
 	) {
 		super(plugin.app, plugin);
@@ -90,28 +97,37 @@ class HeadingRailSettings extends PluginSettingTab {
 
 	display(): void {
 		this.containerEl.empty();
+		const t = this.getMessages();
+		const language = new Setting(this.containerEl)
+			.setName(t.languageName)
+			.setDesc(t.languageDesc);
 		const visibility = new Setting(this.containerEl)
-			.setName('显示标题级别标识')
-			.setDesc('在悬浮卡片的标题前显示级别，关闭后标题与正文左对齐。');
+			.setName(t.showLevelName)
+			.setDesc(t.showLevelDesc);
 		const color = new Setting(this.containerEl)
-			.setName('标题级别标识颜色')
-			.setDesc('更改悬浮卡片中级别标识的文字和边框颜色。');
+			.setName(t.levelColorName)
+			.setDesc(t.levelColorDesc);
 		const preview = new Setting(this.containerEl)
-			.setName('显示正文预览')
-			.setDesc('在标题下方显示最多三行正文。');
+			.setName(t.showExcerptName)
+			.setDesc(t.showExcerptDesc);
 		const sample = color.controlEl.createSpan({
 			cls: 'andy-heading-ripple-level', text: 'H3', attr: { 'aria-hidden': 'true' },
 		});
-		const update = async (change: Partial<RailSettings>) => {
-			for (const control of [visibility, color, preview]) control.setDisabled(true);
+		const controls = [language, visibility, color, preview];
+		const update = async (change: Partial<RailSettings>, rerender = false) => {
+			for (const control of controls) control.setDisabled(true);
 			try {
 				await this.saveSettings({ ...this.getSettings(), ...change });
 			} catch {
-				new Notice('无法保存导航条设置，请检查笔记库的写入权限。');
+				new Notice(this.getMessages().saveError);
 				this.display();
 				return;
 			}
-			for (const control of [visibility, color, preview]) control.setDisabled(false);
+			if (rerender) {
+				this.display();
+				return;
+			}
+			for (const control of controls) control.setDisabled(false);
 			render();
 		};
 		const render = () => {
@@ -119,6 +135,14 @@ class HeadingRailSettings extends PluginSettingTab {
 			sample.dataset.color = levelColor;
 			color.settingEl.toggle(showLevel);
 		};
+		language.addDropdown(menu => menu
+			.addOption('auto', t.languageAuto)
+			.addOption('zh', t.languageZh)
+			.addOption('en', t.languageEn)
+			.setValue(this.getSettings().language)
+			.onChange(async value => {
+				await update({ language: parseLanguageSetting(value) }, true);
+			}));
 		visibility.addToggle(toggle => toggle
 			.setValue(this.getSettings().showLevel)
 			.onChange(showLevel => update({ showLevel })));
@@ -126,8 +150,8 @@ class HeadingRailSettings extends PluginSettingTab {
 			.setValue(this.getSettings().showExcerpt)
 			.onChange(showExcerpt => update({ showExcerpt })));
 		color.addDropdown(menu => menu
-			.addOption('gray', '灰色')
-			.addOption('green', '绿色')
+			.addOption('gray', t.levelColorGray)
+			.addOption('green', t.levelColorGreen)
 			.setValue(this.getSettings().levelColor)
 			.onChange(async levelColor => {
 				if (levelColor === 'green' || levelColor === 'gray') await update({ levelColor });
@@ -141,10 +165,12 @@ class HeadingRail extends Component {
 	private jumped = false;
 	private headings: Heading[] = [];
 	private buttons: HTMLButtonElement[] = [];
+	private labels: HTMLElement[] = [];
 	private current = -1;
 	private hovered = -1;
 	private previewed?: HTMLButtonElement;
 	private readonly root: HTMLElement;
+	private readonly navLabel: HTMLElement;
 	private readonly list: HTMLElement;
 	private readonly tip: HTMLElement;
 	private readonly level: HTMLElement;
@@ -152,13 +178,15 @@ class HeadingRail extends Component {
 	private readonly body: HTMLElement;
 	private showExcerpt = true;
 	private readingLines?: string[];
+	private messages: Messages;
 
-	constructor(private readonly view: MarkdownView) {
+	constructor(private readonly view: MarkdownView, messages: Messages) {
 		super();
+		this.messages = messages;
 		this.root = view.contentEl.createEl('nav', { cls: 'andy-heading-ripple' });
 		// Obsidian also displays aria-label as a tooltip. Use a hidden name instead.
 		const id = `andy-heading-ripple-${crypto.randomUUID()}`;
-		this.root.createSpan({ text: '笔记标题', attr: { id, hidden: '' } });
+		this.navLabel = this.root.createSpan({ text: messages.navLabel, attr: { id, hidden: '' } });
 		this.root.setAttr('aria-labelledby', id);
 		this.list = this.root.createDiv('andy-heading-ripple-list');
 		this.tip = this.root.createDiv({
@@ -171,7 +199,14 @@ class HeadingRail extends Component {
 		this.tip.hidden = true;
 	}
 
-	applySettings({ levelColor, showLevel, showExcerpt }: RailSettings): void {
+	applySettings({ levelColor, showLevel, showExcerpt }: RailSettings, messages: Messages): void {
+		this.messages = messages;
+		this.navLabel.setText(messages.navLabel);
+		for (let i = 0; i < this.headings.length; i++) {
+			const heading = this.headings[i];
+			const label = this.labels[i];
+			if (heading && label) label.setText(messages.headingLabel(heading.level, heading.title));
+		}
 		this.showExcerpt = showExcerpt;
 		if (!showExcerpt) this.readingLines = undefined;
 		this.level.dataset.color = levelColor;
@@ -301,12 +336,17 @@ class HeadingRail extends Component {
 		this.hovered = -1;
 		this.hideTitle();
 		this.list.empty();
+		this.labels = [];
 		this.buttons = headings.map(({ level, title }, index) => {
 			const button = this.list.createEl('button', {
 				cls: 'andy-heading-ripple-mark',
 				attr: { type: 'button', 'data-index': index },
 			});
-			button.createSpan({ cls: 'andy-heading-ripple-label', text: `${level} 级标题，${title}` });
+			const label = button.createSpan({
+				cls: 'andy-heading-ripple-label',
+				text: this.messages.headingLabel(level, title),
+			});
+			this.labels.push(label);
 			return button;
 		});
 		this.followScroll();

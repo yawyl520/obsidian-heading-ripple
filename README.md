@@ -17,11 +17,9 @@ Each split pane has its own rail. With many headings, scroll over the strip to s
 
 ## Customize
 
-In **Settings → Heading Ripple**, toggle the H1–H6 badge and the text preview independently. Choose gray or green for the badge. Turn both options off for a title-only card.
+In **Settings → Heading Ripple**, choose the interface language (**Follow Obsidian**, **简体中文**, or **English**), and toggle the H1–H6 badge and the text preview independently. Choose gray or green for the badge. Turn both options off for a title-only card.
 
 ![A compact title-only preview](images/title-only.png)
-
-The settings labels are currently in Simplified Chinese. **显示标题级别标识** controls the badge, **标题级别标识颜色** its color, and **显示正文预览** the text preview.
 
 ## Install on desktop
 
