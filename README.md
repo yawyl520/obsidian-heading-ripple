@@ -1,6 +1,6 @@
 # Heading Ripple
 
-[简体中文](README.zh-CN.md) · [Download the latest release](https://github.com/yawyl520/obsidian-heading-ripple/releases/latest) · [MIT license](LICENSE)
+[简体中文](README.zh-CN.md) · [Community Plugins](https://community.obsidian.md/plugins/andy-heading-ripple) · [GitHub Releases](https://github.com/yawyl520/obsidian-heading-ripple/releases/latest) · [MIT license](LICENSE)
 
 Find a section in a long Obsidian note without opening a sidebar. Each short line on the left represents a heading. Move the pointer down the strip to see the heading and the first few lines of its section, then click to jump.
 
@@ -22,6 +22,16 @@ In **Settings → Heading Ripple**, choose the interface language (**Follow Obsi
 ![A compact title-only preview](images/title-only.png)
 
 ## Install on desktop
+
+### From Obsidian Community Plugins (recommended)
+
+1. Open **Settings → Community plugins → Browse** (turn off Restricted mode if prompted).
+2. Search for **Heading Ripple**, or open the [Obsidian Community Directory page](https://community.obsidian.md/plugins/andy-heading-ripple).
+3. Click **Install**, then **Enable**.
+
+Updates are available under **Settings → Community plugins → Check for updates**.
+
+### Manual installation (alternative)
 
 1. Download `andy-heading-ripple.zip` from [Releases](https://github.com/yawyl520/obsidian-heading-ripple/releases/latest). The source archives are for development.
 2. Extract the folder into your vault's plugins directory. With the default configuration, the paths are `.obsidian/plugins/andy-heading-ripple/main.js`, `manifest.json` and `styles.css` in that same folder.

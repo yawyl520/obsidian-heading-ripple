@@ -1,12 +1,22 @@
 # Heading Ripple · 标题导航条
 
-[English](README.md) · [下载最新版](https://github.com/yawyl520/obsidian-heading-ripple/releases/latest) · [MIT 许可证](LICENSE)
+[English](README.md) · [官方社区插件商店](https://community.obsidian.md/plugins/andy-heading-ripple) · [GitHub Releases](https://github.com/yawyl520/obsidian-heading-ripple/releases/latest) · [MIT 许可证](LICENSE)
 
 每条短横线代表当前笔记中的一个标题。沿着左侧横条移动鼠标，就能预览各节内容，点击即可跳转。
 
 ![示例笔记中的标题和三行正文](images/preview.png)
 
 ## 安装与更新
+
+### 通过 Obsidian 社区插件商店安装（推荐）
+
+1. 打开 **设置 → 第三方插件 → 浏览**（如提示，请先关闭安全模式）。
+2. 搜索 **Heading Ripple**，或直接打开 [官方社区插件商店页面](https://community.obsidian.md/plugins/andy-heading-ripple)。
+3. 点击 **安装**，完成后点击 **启用**。
+
+后续在「设置 → 第三方插件 → 检查更新」中即可一键更新。
+
+### 手动安装（备选）
 
 1. 在 [GitHub Releases](https://github.com/yawyl520/obsidian-heading-ripple/releases/latest) 下载 `andy-heading-ripple.zip`。GitHub 自动生成的 Source code 压缩包需要自行构建。
 2. 解压后将整个 `andy-heading-ripple` 文件夹放进笔记库的 `.obsidian/plugins/`。如果改过配置目录名，请相应替换 `.obsidian`。
